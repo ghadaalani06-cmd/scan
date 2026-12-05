@@ -3,432 +3,610 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>SnapScan - Document Scanner</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
 <style>
-*{box-sizing:border-box}
-body{
- margin:0;background:#f3f5f9;color:#182033;
- font-family:Arial,sans-serif;
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
 }
-header{
- background:#202b50;color:white;padding:20px;
- text-align:center;font-size:24px;font-weight:bold;
+
+body {
+  font-family: Arial, sans-serif;
+  background: #f1f5f9;
+  color: #172033;
 }
-main{max-width:850px;margin:25px auto;padding:15px}
-.card{
- background:white;border-radius:16px;padding:20px;
- margin-bottom:18px;box-shadow:0 3px 15px #17203b12;
+
+header {
+  background: #172554;
+  color: white;
+  padding: 20px;
+  text-align: center;
 }
-h2{font-size:18px;margin-top:0}
-button,.upload{
- border:0;border-radius:9px;padding:12px 17px;
- background:#e9edfa;color:#202b50;font-weight:bold;
- cursor:pointer;margin:4px;
+
+header h1 {
+  font-size: 26px;
 }
-.primary{background:#405ee8;color:white}
-button:hover,.upload:hover{opacity:.8}
-video,img{max-width:100%;border-radius:10px}
-video{width:100%;background:#111}
-#preview{width:100%;max-height:450px;object-fit:contain}
-#pages{display:flex;flex-wrap:wrap;gap:12px}
-.thumb{
- width:90px;height:110px;object-fit:cover;
- cursor:pointer;border:2px solid transparent;
+
+header p {
+  margin-top: 7px;
+  color: #cbd5e1;
 }
-.thumb.active{border-color:#405ee8}
-input[type=range]{width:100%}
-.actions{display:flex;flex-wrap:wrap;gap:5px}
-#camera{display:none;width:100%}
-#message{color:#68738a;font-size:13px}
-@media(max-width:600px){
- main{margin:10px auto;padding:10px}
- .card{padding:15px}
- button,.upload{padding:11px}
+
+.container {
+  max-width: 850px;
+  margin: 25px auto;
+  padding: 15px;
+}
+
+.panel {
+  background: white;
+  border-radius: 14px;
+  padding: 18px;
+  margin-bottom: 18px;
+  box-shadow: 0 3px 12px #0000000c;
+}
+
+h2 {
+  font-size: 19px;
+  margin-bottom: 15px;
+}
+
+video {
+  width: 100%;
+  max-height: 400px;
+  object-fit: contain;
+  background: #111827;
+  border-radius: 10px;
+  display: none;
+}
+
+button, .upload-label {
+  border: none;
+  padding: 12px 17px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: bold;
+  margin: 5px 3px;
+}
+
+button:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+.primary {
+  background: #2563eb;
+  color: white;
+}
+
+.success {
+  background: #059669;
+  color: white;
+}
+
+.secondary {
+  background: #e2e8f0;
+  color: #172033;
+}
+
+.danger {
+  background: #dc2626;
+  color: white;
+}
+
+.upload-label {
+  display: inline-block;
+  background: #e0e7ff;
+  color: #3730a3;
+}
+
+input[type=file] {
+  display: none;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+#pages {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+  gap: 15px;
+}
+
+.page-card {
+  border: 1px solid #e2e8f0;
+  padding: 9px;
+  border-radius: 10px;
+  background: white;
+  min-width: 0;
+}
+
+.page-card img {
+  width: 100%;
+  height: 175px;
+  object-fit: contain;
+  background: #f1f5f9;
+  border-radius: 7px;
+}
+
+.page-card p {
+  font-size: 13px;
+  margin: 8px 0;
+  font-weight: bold;
+}
+
+.page-card button {
+  font-size: 12px;
+  padding: 8px;
+  margin: 3px 1px;
+}
+
+#empty {
+  color: #64748b;
+  text-align: center;
+  padding: 25px 5px;
+}
+
+#status {
+  margin-top: 12px;
+  color: #047857;
+  font-size: 14px;
+  font-weight: bold;
+}
+
+#pdfButton {
+  width: 100%;
+  padding: 16px;
+  font-size: 17px;
+}
+
+footer {
+  text-align: center;
+  color: #64748b;
+  padding: 20px;
+  font-size: 13px;
+}
+
+@media(max-width:500px) {
+  .container {
+    margin: 10px auto;
+    padding: 10px;
+  }
+
+  button, .upload-label {
+    padding: 11px 12px;
+  }
 }
 </style>
 </head>
+
 <body>
 
-<header>📄 SnapScan</header>
+<header>
+  <h1>📄 SnapScan</h1>
+  <p>Scan documents and convert images into PDF</p>
+</header>
 
-<main>
-<section class="card">
-<h2>Scan Document</h2>
+<div class="container">
 
-<video id="camera" autoplay playsinline></video>
+  <section class="panel">
+    <h2>📷 Camera Scanner</h2>
 
-<div class="actions">
-<button class="primary" onclick="startCamera()">
-📷 Open Camera
-</button>
-<button class="primary" onclick="capture()">
-Capture
-</button>
-<button onclick="stopCamera()">Close Camera</button>
-<label class="upload">
-📁 Upload Image
-<input type="file" id="upload" accept="image/*"
-multiple hidden onchange="uploadImages(event)">
-</label>
+    <video id="video" autoplay playsinline></video>
+
+    <div class="actions">
+      <button class="primary" onclick="startCamera()">
+        Start Camera
+      </button>
+
+      <button class="success" onclick="capturePhoto()">
+        Capture Image
+      </button>
+
+      <button class="secondary" onclick="stopCamera()">
+        Stop Camera
+      </button>
+    </div>
+
+    <canvas id="canvas" hidden></canvas>
+  </section>
+
+  <section class="panel">
+    <h2>📁 Upload Images</h2>
+
+    <label class="upload-label" for="fileInput">
+      + Choose Images
+    </label>
+
+    <input
+      id="fileInput"
+      type="file"
+      accept="image/*"
+      multiple
+      onchange="uploadImages(event)"
+    >
+
+    <p style="font-size:13px;color:#64748b;margin-top:10px">
+      You can upload JPG, PNG, WEBP and other browser-supported image formats.
+    </p>
+  </section>
+
+  <section class="panel">
+    <h2>🖼️ Scanned Pages</h2>
+
+    <div id="empty">
+      No images yet. Capture a photo or upload images.
+    </div>
+
+    <div id="pages"></div>
+
+    <div id="status"></div>
+  </section>
+
+  <section class="panel">
+    <h2>📕 Convert to PDF</h2>
+
+    <p style="font-size:14px;color:#64748b;margin-bottom:15px">
+      All your scanned and uploaded images will be combined into one PDF.
+      Each image will appear on a separate A4 page.
+    </p>
+
+    <button
+      id="pdfButton"
+      class="success"
+      onclick="exportPDF()"
+    >
+      ⬇ Convert Images to PDF
+    </button>
+  </section>
+
 </div>
-<p id="message">Ready to scan your documents.</p>
-</section>
 
-<section class="card">
-<h2>Edit Document</h2>
-<img id="preview" alt="Document preview"
-style="display:none">
-
-<div class="actions">
-<button onclick="rotate()">↻ Rotate</button>
-<button onclick="grayscale()">Grayscale</button>
-<button onclick="enhance()">Enhance</button>
-<button onclick="deletePage()">Delete</button>
-</div>
-
-<label>Contrast</label>
-<input type="range" id="contrast"
-min="50" max="200" value="100"
-oninput="applyFilters()">
-
-<button onclick="downloadImage()">Download Image</button>
-</section>
-
-<section class="card">
-<h2>My Scans</h2>
-<div id="pages"></div>
-<br>
- 
-<button onclick="exportPDF(true)">
-  View PDF
-</button>
-
-<button onclick="exportPDF(false)">
-  Download / Print PDF
-</button>
-
-<button class="primary" onclick="exportPDF()">
-📄 Export PDF
-</button>
-<button onclick="clearAll()">Clear All</button>
-</section>
-</main>
+<footer>
+  SnapScan Document Scanner
+</footer>
 
 <script>
- 
-async function exportPDF(view = false) {
-  if (!scans.length) {
-    alert("Scan or upload a document first.");
+let scans = [];
+let cameraStream = null;
+
+const video = document.getElementById("video");
+const canvas = document.getElementById("canvas");
+const pages = document.getElementById("pages");
+const empty = document.getElementById("empty");
+const status = document.getElementById("status");
+
+// START CAMERA
+async function startCamera() {
+  try {
+    if (!navigator.mediaDevices?.getUserMedia) {
+      throw new Error("Camera requires HTTPS or localhost.");
+    }
+
+    stopCamera();
+
+    cameraStream = await navigator.mediaDevices.getUserMedia({
+      video: {
+        facingMode: { ideal: "environment" }
+      },
+      audio: false
+    });
+
+    video.srcObject = cameraStream;
+    video.style.display = "block";
+
+    await video.play();
+
+    status.textContent = "Camera started successfully.";
+
+  } catch (error) {
+    alert("Unable to open camera: " + error.message);
+  }
+}
+
+// STOP CAMERA
+function stopCamera() {
+  if (cameraStream) {
+    cameraStream.getTracks().forEach(track => track.stop());
+    cameraStream = null;
+  }
+
+  video.srcObject = null;
+  video.style.display = "none";
+}
+
+// CAPTURE IMAGE
+function capturePhoto() {
+  if (!cameraStream || !video.videoWidth) {
+    alert("Please start the camera first.");
     return;
   }
 
-  const pages = await Promise.all(
-    scans.map(scan => getPageData(scan))
-  );
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
 
-  const html = `
-    <!DOCTYPE html>
-    <html>
-    <head>
-      <title>Scanned Document</title>
-      <style>
-        body {
-          margin: 0;
-          background: #555;
-        }
-        .page {
-          width: 210mm;
-          min-height: 297mm;
-          margin: 15px auto;
-          background: white;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          page-break-after: always;
-        }
-        img {
-          max-width: 100%;
-          max-height: 285mm;
-          object-fit: contain;
-        }
-        @media print {
-          body { background: white; }
-          .page {
-            margin: 0;
-            width: 210mm;
-            height: 297mm;
-          }
-        }
-      </style>
-    </head>
-    <body>
-      ${pages.map(src => `
-        <div class="page">
-          <img src="${src}">
-        </div>
-      `).join("")}
-      <script>
-        window.onload = () => {
-          ${view ? "" : "window.print();"}
-        };
-      <\/script>
-    </body>
-    </html>
-  `;
+  const ctx = canvas.getContext("2d");
+  ctx.drawImage(video, 0, 0);
 
-  const blob = new Blob([html], {
-    type: "text/html"
+  const image = canvas.toDataURL("image/jpeg", 0.95);
+
+  addScan(image);
+
+  status.textContent = "Photo captured successfully.";
+}
+
+// UPLOAD IMAGES
+function uploadImages(event) {
+  const files = Array.from(event.target.files || []);
+
+  files.forEach(file => {
+    if (!file.type.startsWith("image/")) return;
+
+    const reader = new FileReader();
+
+    reader.onload = () => {
+      addScan(reader.result);
+    };
+
+    reader.onerror = () => {
+      status.textContent = "Could not read " + file.name;
+    };
+
+    reader.readAsDataURL(file);
   });
 
-  const url = URL.createObjectURL(blob);
+  event.target.value = "";
+}
 
-  if (view) {
-    window.open(url, "_blank");
-  } else {
-    const tab = window.open(url, "_blank");
-    if (!tab) alert("Please allow pop-ups to export your PDF.");
+// ADD SCAN
+function addScan(image) {
+  scans.push({
+    id: Date.now() + Math.random(),
+    image: image,
+    rotation: 0,
+    grayscale: false,
+    enhanced: false
+  });
+
+  renderPages();
+}
+
+// GET PROCESSED IMAGE
+function getPageData(scan) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+
+    img.onload = () => {
+      const rotated = scan.rotation % 180 !== 0;
+
+      const width = rotated ? img.height : img.width;
+      const height = rotated ? img.width : img.height;
+
+      const output = document.createElement("canvas");
+      output.width = width;
+      output.height = height;
+
+      const ctx = output.getContext("2d");
+
+      ctx.translate(width / 2, height / 2);
+      ctx.rotate(scan.rotation * Math.PI / 180);
+
+      if (scan.grayscale) {
+        ctx.filter = "grayscale(100%)";
+      }
+
+      if (scan.enhanced) {
+        ctx.filter = "grayscale(100%) contrast(125%) brightness(110%)";
+      }
+
+      ctx.drawImage(
+        img,
+        -img.width / 2,
+        -img.height / 2
+      );
+
+      resolve(output.toDataURL("image/jpeg", 0.95));
+    };
+
+    img.onerror = reject;
+    img.src = scan.image;
+  });
+}
+
+// RENDER PAGE LIST
+async function renderPages() {
+  empty.style.display = scans.length ? "none" : "block";
+  pages.innerHTML = "";
+
+  for (let i = 0; i < scans.length; i++) {
+    const scan = scans[i];
+
+    const card = document.createElement("div");
+    card.className = "page-card";
+
+    const img = document.createElement("img");
+    img.alt = "Scanned page " + (i + 1);
+
+    try {
+      img.src = await getPageData(scan);
+    } catch {
+      img.alt = "Image could not be displayed";
+    }
+
+    const label = document.createElement("p");
+    label.textContent = "Page " + (i + 1);
+
+    const rotateButton = document.createElement("button");
+    rotateButton.className = "secondary";
+    rotateButton.textContent = "↻ Rotate";
+    rotateButton.onclick = () => rotateScan(scan.id);
+
+    const grayButton = document.createElement("button");
+    grayButton.className = "secondary";
+    grayButton.textContent = "Grayscale";
+    grayButton.onclick = () => toggleGray(scan.id);
+
+    const enhanceButton = document.createElement("button");
+    enhanceButton.className = "secondary";
+    enhanceButton.textContent = "Enhance";
+    enhanceButton.onclick = () => toggleEnhance(scan.id);
+
+    const deleteButton = document.createElement("button");
+    deleteButton.className = "danger";
+    deleteButton.textContent = "Delete";
+    deleteButton.onclick = () => deleteScan(scan.id);
+
+    card.append(
+      img,
+      label,
+      rotateButton,
+      grayButton,
+      enhanceButton,
+      deleteButton
+    );
+
+    pages.appendChild(card);
+  }
+
+  status.textContent = scans.length
+    ? scans.length + " page(s) ready for PDF conversion."
+    : "";
+}
+
+// ROTATE
+function rotateScan(id) {
+  const scan = scans.find(s => s.id === id);
+  if (!scan) return;
+
+  scan.rotation = (scan.rotation + 90) % 360;
+  renderPages();
+}
+
+// GRAYSCALE
+function toggleGray(id) {
+  const scan = scans.find(s => s.id === id);
+  if (!scan) return;
+
+  scan.grayscale = !scan.grayscale;
+
+  if (scan.grayscale) scan.enhanced = false;
+
+  renderPages();
+}
+
+// ENHANCE
+function toggleEnhance(id) {
+  const scan = scans.find(s => s.id === id);
+  if (!scan) return;
+
+  scan.enhanced = !scan.enhanced;
+
+  if (scan.enhanced) scan.grayscale = false;
+
+  renderPages();
+}
+
+// DELETE
+function deleteScan(id) {
+  scans = scans.filter(s => s.id !== id);
+  renderPages();
+}
+
+// CONVERT ALL IMAGES TO REAL PDF
+async function exportPDF() {
+  if (!scans.length) {
+    alert("Please capture or upload at least one image.");
+    return;
+  }
+
+  if (!window.jspdf) {
+    alert("PDF library failed to load. Check your internet connection and reload.");
+    return;
+  }
+
+  const button = document.getElementById("pdfButton");
+
+  try {
+    button.disabled = true;
+    button.textContent = "Creating PDF...";
+
+    const { jsPDF } = window.jspdf;
+
+    const pdf = new jsPDF({
+      orientation: "portrait",
+      unit: "mm",
+      format: "a4",
+      compress: true
+    });
+
+    for (let i = 0; i < scans.length; i++) {
+      const imageData = await getPageData(scans[i]);
+
+      const img = new Image();
+
+      await new Promise((resolve, reject) => {
+        img.onload = resolve;
+        img.onerror = reject;
+        img.src = imageData;
+      });
+
+      if (i > 0) {
+        pdf.addPage("a4", "portrait");
+      }
+
+      const pageWidth = 210;
+      const pageHeight = 297;
+      const margin = 8;
+
+      const availableWidth = pageWidth - margin * 2;
+      const availableHeight = pageHeight - margin * 2;
+
+      const ratio = Math.min(
+        availableWidth / img.width,
+        availableHeight / img.height
+      );
+
+      const width = img.width * ratio;
+      const height = img.height * ratio;
+
+      const x = (pageWidth - width) / 2;
+      const y = (pageHeight - height) / 2;
+
+      pdf.addImage(
+        imageData,
+        "JPEG",
+        x,
+        y,
+        width,
+        height,
+        undefined,
+        "FAST"
+      );
+    }
+
+    pdf.save("SnapScan-Document.pdf");
+
+    status.textContent = "PDF created successfully!";
+
+  } catch (error) {
+    console.error(error);
+    alert("PDF conversion failed: " + error.message);
+
+  } finally {
+    button.disabled = false;
+    button.textContent = "⬇ Convert Images to PDF";
   }
 }
-
-let stream=null;
-let scans=[];
-let selected=-1;
-let angle=0;
-let gray=false;
-let enhanced=false;
-
-const video=document.getElementById("camera");
-const preview=document.getElementById("preview");
-const pages=document.getElementById("pages");
-const message=document.getElementById("message");
-
-async function startCamera(){
- try{
-  stream=await navigator.mediaDevices.getUserMedia({
-   video:{facingMode:"environment"},
-   audio:false
-  });
-  video.srcObject=stream;
-  video.style.display="block";
-  message.textContent="Camera is ready.";
- }catch(error){
-  message.textContent="Camera unavailable. Allow camera access.";
- }
-}
-
-function stopCamera(){
- if(stream){
-  stream.getTracks().forEach(track=>track.stop());
-  stream=null;
- }
- video.style.display="none";
-}
-
-function capture(){
- if(!stream){
-  message.textContent="Please open the camera first.";
-  return;
- }
- const canvas=document.createElement("canvas");
- canvas.width=video.videoWidth;
- canvas.height=video.videoHeight;
- canvas.getContext("2d").drawImage(video,0,0);
- addScan(canvas.toDataURL("image/jpeg",0.95));
-}
-
-function uploadImages(event){
- Array.from(event.target.files).forEach(file=>{
-  const reader=new FileReader();
-  reader.onload=e=>addScan(e.target.result);
-  reader.readAsDataURL(file);
- });
- event.target.value="";
-}
-
-function addScan(src){
- scans.push({
-  src:src,
-  rotation:0,
-  gray:false,
-  enhanced:false,
-  contrast:100
- });
- selectPage(scans.length-1);
- message.textContent="Document added successfully!";
-}
-
-function selectPage(index){
- selected=index;
- const scan=scans[index];
- angle=scan.rotation;
- gray=scan.gray;
- enhanced=scan.enhanced;
- document.getElementById("contrast").value=scan.contrast;
- renderPreview();
- renderPages();
-}
-
-function renderPreview(){
- if(selected<0)return;
- const scan=scans[selected];
- const img=new Image();
-
- img.onload=()=>{
-  const canvas=document.createElement("canvas");
-  const swap=scan.rotation%180!==0;
-  canvas.width=swap?img.height:img.width;
-  canvas.height=swap?img.width:img.height;
-
-  const ctx=canvas.getContext("2d");
-  ctx.translate(canvas.width/2,canvas.height/2);
-  ctx.rotate(scan.rotation*Math.PI/180);
-  ctx.filter=
-   (scan.gray?"grayscale(1) ":"")+
-   "contrast("+scan.contrast+"%) "+
-   (scan.enhanced?"brightness(1.12)":"");
-
-  ctx.drawImage(img,-img.width/2,-img.height/2);
-  preview.src=canvas.toDataURL("image/jpeg",0.95);
-  preview.style.display="block";
- };
-
- img.src=scan.src;
-}
-
-function updateScan(){
- if(selected<0)return;
- const scan=scans[selected];
- scan.rotation=angle;
- scan.gray=gray;
- scan.enhanced=enhanced;
- scan.contrast=+document.getElementById("contrast").value;
- renderPreview();
- renderPages();
-}
-
-function rotate(){
- angle=(angle+90)%360;
- updateScan();
-}
-
-function grayscale(){
- gray=!gray;
- updateScan();
-}
-
-function enhance(){
- enhanced=!enhanced;
- updateScan();
-}
-
-function applyFilters(){
- updateScan();
-}
-
-function renderPages(){
- pages.innerHTML="";
- scans.forEach((scan,index)=>{
-  const img=document.createElement("img");
-  img.src=scan.src;
-  img.className="thumb"+(index===selected?" active":"");
-  img.onclick=()=>selectPage(index);
-  pages.appendChild(img);
- });
-}
-
-function deletePage(){
- if(selected<0)return;
- scans.splice(selected,1);
- selected=scans.length?Math.min(selected,scans.length-1):-1;
- if(selected>=0){
-  selectPage(selected);
- }else{
-  preview.style.display="none";
-  renderPages();
- }
-}
-
-function clearAll(){
- if(!confirm("Delete all scanned documents?"))return;
- scans=[];
- selected=-1;
- preview.style.display="none";
- renderPages();
-}
-
-function downloadImage(){
- if(selected<0)return;
- const a=document.createElement("a");
- a.href=preview.src;
- a.download="SnapScan.jpg";
- a.click();
-}
-
-function exportPDF(){
- if(!scans.length){
-  alert("Please scan a document first.");
-  return;
- }
-
- const win=window.open("","_blank");
- if(!win){
-  alert("Please allow pop-ups to export PDF.");
-  return;
- }
-
- const html=scans.map(scan=>`
- <div class="page">
- <img src="${getPageData(scan)}">
- </div>`).join("");
-
- win.document.write(`
- <!DOCTYPE html>
- <html>
- <head>
- <title>SnapScan PDF</title>
- <style>
- @page{size:A4;margin:10mm}
- body{margin:0}
- .page{
-  height:277mm;
-  display:flex;
-  justify-content:center;
-  align-items:center;
-  page-break-after:always;
- }
- .page:last-child{page-break-after:auto}
- img{max-width:100%;max-height:100%;object-fit:contain}
- </style>
- </head>
- <body>${html}</body>
- </html>`);
-
- win.document.close();
- win.onload=()=>win.print();
-}
-
-function getPageData(scan){
- return new Promise(resolve=>{
-  const img=new Image();
-  img.onload=()=>{
-   const swap=scan.rotation%180!==0;
-   const canvas=document.createElement("canvas");
-   canvas.width=swap?img.height:img.width;
-   canvas.height=swap?img.width:img.height;
-   const ctx=canvas.getContext("2d");
-   ctx.translate(canvas.width/2,canvas.height/2);
-   ctx.rotate(scan.rotation*Math.PI/180);
-   ctx.filter=
-    (scan.gray?"grayscale(1) ":"")+
-    "contrast("+scan.contrast+"%) "+
-    (scan.enhanced?"brightness(1.12)":"");
-   ctx.drawImage(img,-img.width/2,-img.height/2);
-   resolve(canvas.toDataURL("image/jpeg",0.95));
-  };
-  img.src=scan.src;
- });
-}
 </script>
+
 </body>
 </html>
