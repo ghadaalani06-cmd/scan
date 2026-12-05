@@ -99,6 +99,15 @@ oninput="applyFilters()">
 <h2>My Scans</h2>
 <div id="pages"></div>
 <br>
+ 
+<button onclick="exportPDF(true)">
+  View PDF
+</button>
+
+<button onclick="exportPDF(false)">
+  Download / Print PDF
+</button>
+
 <button class="primary" onclick="exportPDF()">
 📄 Export PDF
 </button>
@@ -107,6 +116,81 @@ oninput="applyFilters()">
 </main>
 
 <script>
+ 
+async function exportPDF(view = false) {
+  if (!scans.length) {
+    alert("Scan or upload a document first.");
+    return;
+  }
+
+  const pages = await Promise.all(
+    scans.map(scan => getPageData(scan))
+  );
+
+  const html = `
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <title>Scanned Document</title>
+      <style>
+        body {
+          margin: 0;
+          background: #555;
+        }
+        .page {
+          width: 210mm;
+          min-height: 297mm;
+          margin: 15px auto;
+          background: white;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          page-break-after: always;
+        }
+        img {
+          max-width: 100%;
+          max-height: 285mm;
+          object-fit: contain;
+        }
+        @media print {
+          body { background: white; }
+          .page {
+            margin: 0;
+            width: 210mm;
+            height: 297mm;
+          }
+        }
+      </style>
+    </head>
+    <body>
+      ${pages.map(src => `
+        <div class="page">
+          <img src="${src}">
+        </div>
+      `).join("")}
+      <script>
+        window.onload = () => {
+          ${view ? "" : "window.print();"}
+        };
+      <\/script>
+    </body>
+    </html>
+  `;
+
+  const blob = new Blob([html], {
+    type: "text/html"
+  });
+
+  const url = URL.createObjectURL(blob);
+
+  if (view) {
+    window.open(url, "_blank");
+  } else {
+    const tab = window.open(url, "_blank");
+    if (!tab) alert("Please allow pop-ups to export your PDF.");
+  }
+}
+
 let stream=null;
 let scans=[];
 let selected=-1;
