@@ -701,5 +701,7 @@ async function runOCRAll(){
  catch(e){out.value="OCR failed: "+e.message;status.textContent="OCR could not be completed."}
 }
 function downloadOCRText(){const text=document.getElementById("ocrOutput").value;if(!text.trim()){alert("Run OCR first.");return}const blob=new Blob([text],{type:"text/plain;charset=utf-8"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="SnapScan-OCR.txt";a.click();URL.revokeObjectURL(url)}
-\n</script>\n</body>
+
+</script>
+</body>
 </html>
