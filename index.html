@@ -4,27 +4,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>SnapScan - Document Scanner</title>
+<title>SnapScan - Multi Document Scanner</title>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 
 <style>
-  
-/* Adobe Scan-inspired editing tools */
-.editor-modal{display:none;position:fixed;inset:0;background:#0f172aeb;z-index:9999;align-items:center;justify-content:center;padding:16px}
-.editor-box{background:#fff;color:#172033;border-radius:16px;padding:18px;width:min(760px,100%);max-height:94vh;overflow:auto}
-.editor-box img{display:block;max-width:100%;max-height:58vh}
-.editor-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}
-.editor-actions button{margin:0}
-.crop-stage{display:flex;justify-content:center;background:#111827;border-radius:10px;padding:10px;min-height:180px}
-.crop-stage img{max-height:55vh}
-.page-card .page-tools{display:flex;flex-wrap:wrap;gap:3px}
-.page-card .page-tools button{margin:2px 0;flex:1}
-.filter-row{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}
-.filter-chip{border:1px solid #cbd5e1;background:#f8fafc;padding:8px 10px;border-radius:8px;cursor:pointer;font-size:12px;font-weight:bold}
-.filter-chip.active{background:#dbeafe;border-color:#2563eb;color:#1d4ed8}
-#ocrOutput{width:100%;min-height:130px;border:1px solid #cbd5e1;border-radius:8px;padding:10px;font:14px Arial}
-
 * {
   box-sizing: border-box;
   margin: 0;
@@ -40,21 +24,15 @@ body {
 header {
   background: #172554;
   color: white;
-  padding: 20px;
+  padding: 22px 15px;
   text-align: center;
 }
 
-header h1 {
-  font-size: 26px;
-}
-
-header p {
-  margin-top: 7px;
-  color: #cbd5e1;
-}
+header h1 { font-size: 27px; }
+header p { color: #cbd5e1; margin-top: 7px; }
 
 .container {
-  max-width: 850px;
+  max-width: 1000px;
   margin: 25px auto;
   padding: 15px;
 }
@@ -69,7 +47,44 @@ header p {
 
 h2 {
   font-size: 19px;
-  margin-bottom: 15px;
+  margin-bottom: 14px;
+}
+
+button, .upload-label {
+  border: none;
+  padding: 11px 15px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: bold;
+  margin: 4px 2px;
+}
+
+button:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+.primary { background: #2563eb; color: white; }
+.success { background: #059669; color: white; }
+.secondary { background: #e2e8f0; color: #172033; }
+.danger { background: #dc2626; color: white; }
+.purple { background: #7c3aed; color: white; }
+
+.upload-label {
+  display: inline-block;
+  background: #e0e7ff;
+  color: #3730a3;
+}
+
+input[type=file] { display: none; }
+
+input[type=text] {
+  padding: 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  width: 100%;
+  margin: 5px 0;
 }
 
 video {
@@ -81,61 +96,45 @@ video {
   display: none;
 }
 
-button, .upload-label {
-  border: none;
-  padding: 12px 17px;
-  border-radius: 8px;
-  cursor: pointer;
-  font-size: 14px;
-  font-weight: bold;
-  margin: 5px 3px;
-}
-
-button:disabled {
-  opacity: .5;
-  cursor: not-allowed;
-}
-
-.primary {
-  background: #2563eb;
-  color: white;
-}
-
-.success {
-  background: #059669;
-  color: white;
-}
-
-.secondary {
-  background: #e2e8f0;
-  color: #172033;
-}
-
-.danger {
-  background: #dc2626;
-  color: white;
-}
-
-.upload-label {
-  display: inline-block;
-  background: #e0e7ff;
-  color: #3730a3;
-}
-
-input[type=file] {
-  display: none;
-}
-
 .actions {
   display: flex;
   flex-wrap: wrap;
   gap: 5px;
+  margin-top: 10px;
+}
+
+#documents {
+  display: grid;
+  grid-template-columns: repeat(auto-fill,minmax(210px,1fr));
+  gap: 12px;
+}
+
+.document-card {
+  border: 1px solid #dbeafe;
+  padding: 13px;
+  border-radius: 10px;
+  background: #f8fafc;
+}
+
+.document-card.active {
+  border: 2px solid #2563eb;
+  background: #eff6ff;
+}
+
+.document-card h3 {
+  font-size: 15px;
+  margin-bottom: 7px;
+}
+
+.document-card p {
+  color: #64748b;
+  font-size: 12px;
 }
 
 #pages {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
-  gap: 15px;
+  grid-template-columns: repeat(auto-fill,minmax(150px,1fr));
+  gap: 13px;
 }
 
 .page-card {
@@ -161,28 +160,42 @@ input[type=file] {
 }
 
 .page-card button {
-  font-size: 12px;
+  font-size: 11px;
   padding: 8px;
   margin: 3px 1px;
 }
 
-#empty {
+#empty, .empty {
   color: #64748b;
   text-align: center;
   padding: 25px 5px;
 }
 
 #status {
-  margin-top: 12px;
   color: #047857;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: bold;
+  margin-top: 12px;
 }
 
 #pdfButton {
   width: 100%;
   padding: 16px;
-  font-size: 17px;
+  font-size: 16px;
+}
+
+#preview {
+  width: 100%;
+  height: 600px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  display: none;
+}
+
+.small-note {
+  font-size: 13px;
+  color: #64748b;
+  margin-top: 8px;
 }
 
 footer {
@@ -193,14 +206,8 @@ footer {
 }
 
 @media(max-width:500px) {
-  .container {
-    margin: 10px auto;
-    padding: 10px;
-  }
-
-  button, .upload-label {
-    padding: 11px 12px;
-  }
+  .container { padding: 10px; }
+  button, .upload-label { padding: 10px; }
 }
 </style>
 </head>
@@ -209,7 +216,7 @@ footer {
 
 <header>
   <h1>📄 SnapScan</h1>
-  <p>Scan documents and convert images into PDF</p>
+  <p>Multi-Document Scanner & PDF Maker</p>
 </header>
 
 <div class="container">
@@ -220,17 +227,9 @@ footer {
     <video id="video" autoplay playsinline></video>
 
     <div class="actions">
-      <button class="primary" onclick="startCamera()">
-        Start Camera
-      </button>
-
-      <button class="success" onclick="capturePhoto()">
-        Capture Image
-      </button>
-
-      <button class="secondary" onclick="stopCamera()">
-        Stop Camera
-      </button>
+      <button class="primary" onclick="startCamera()">Start Camera</button>
+      <button class="success" onclick="capturePhoto()">Capture Page</button>
+      <button class="secondary" onclick="stopCamera()">Stop Camera</button>
     </div>
 
     <canvas id="canvas" hidden></canvas>
@@ -240,27 +239,45 @@ footer {
     <h2>📁 Upload Images</h2>
 
     <label class="upload-label" for="fileInput">
-      + Choose Images
+      + Upload Images
     </label>
 
     <input
-      id="fileInput"
       type="file"
+      id="fileInput"
       accept="image/*"
       multiple
       onchange="uploadImages(event)"
     >
 
-    <p style="font-size:13px;color:#64748b;margin-top:10px">
-      You can upload JPG, PNG, WEBP and other browser-supported image formats.
+    <p class="small-note">
+      Upload photos or scanned pages from your phone or computer.
     </p>
   </section>
 
   <section class="panel">
-    <h2>🖼️ Scanned Pages</h2>
+    <h2>📚 My Documents</h2>
+
+    <div class="actions">
+      <button class="primary" onclick="createDocument()">
+        + New Document
+      </button>
+
+      <button class="secondary" onclick="renameDocument()">
+        Rename Document
+      </button>
+    </div>
+
+    <div id="documents" style="margin-top:15px"></div>
+  </section>
+
+  <section class="panel">
+    <h2>🖼️ Document Pages</h2>
+
+    <p id="activeName" class="small-note"></p>
 
     <div id="empty">
-      No images yet. Capture a photo or upload images.
+      No pages in this document yet.
     </div>
 
     <div id="pages"></div>
@@ -269,11 +286,10 @@ footer {
   </section>
 
   <section class="panel">
-    <h2>📕 Convert to PDF</h2>
+    <h2>📕 PDF Export</h2>
 
-    <p style="font-size:14px;color:#64748b;margin-bottom:15px">
-      All your scanned and uploaded images will be combined into one PDF.
-      Each image will appear on a separate A4 page.
+    <p class="small-note" style="margin-bottom:12px">
+      Combine every page from every document into one PDF file.
     </p>
 
     <button
@@ -281,8 +297,20 @@ footer {
       class="success"
       onclick="exportPDF()"
     >
-      ⬇ Convert Images to PDF
+      ⬇ Convert All Documents to One PDF
     </button>
+
+    <div class="actions">
+      <button class="purple" onclick="previewPDF()">
+        Preview Combined PDF
+      </button>
+
+      <button class="secondary" onclick="exportSinglePDF()">
+        Export Current Document Only
+      </button>
+    </div>
+
+    <iframe id="preview" title="PDF preview"></iframe>
   </section>
 
 </div>
@@ -292,16 +320,90 @@ footer {
 </footer>
 
 <script>
-let scans = [];
+const { jsPDF } = window.jspdf || {};
+
+let documents = [];
+let activeDocumentId = null;
 let cameraStream = null;
+let pdfPreviewUrl = null;
 
 const video = document.getElementById("video");
 const canvas = document.getElementById("canvas");
-const pages = document.getElementById("pages");
-const empty = document.getElementById("empty");
-const status = document.getElementById("status");
+const pagesElement = document.getElementById("pages");
+const documentsElement = document.getElementById("documents");
+const emptyElement = document.getElementById("empty");
+const statusElement = document.getElementById("status");
 
-// START CAMERA
+function makeDocumentName() {
+  return "Document " + (documents.length + 1);
+}
+
+function createDocument() {
+  const doc = {
+    id: Date.now() + Math.random(),
+    name: makeDocumentName(),
+    pages: []
+  };
+
+  documents.push(doc);
+  activeDocumentId = doc.id;
+
+  renderAll();
+  statusElement.textContent = "New document created.";
+}
+
+function getActiveDocument() {
+  return documents.find(d => d.id === activeDocumentId);
+}
+
+function renameDocument() {
+  const doc = getActiveDocument();
+
+  if (!doc) return;
+
+  const name = prompt("Enter document name:", doc.name);
+
+  if (name && name.trim()) {
+    doc.name = name.trim();
+    renderAll();
+  }
+}
+
+function selectDocument(id) {
+  activeDocumentId = id;
+  renderAll();
+}
+
+function deleteDocument(id) {
+  const doc = documents.find(d => d.id === id);
+  if (!doc) return;
+
+  if (!confirm("Delete " + doc.name + " and all its pages?")) return;
+
+  documents = documents.filter(d => d.id !== id);
+
+  if (activeDocumentId === id) {
+    activeDocumentId = documents.length
+      ? documents[0].id
+      : null;
+  }
+
+  renderAll();
+}
+
+function ensureDocument() {
+  let doc = getActiveDocument();
+
+  if (!doc) {
+    createDocument();
+    doc = getActiveDocument();
+  }
+
+  return doc;
+}
+
+// CAMERA
+
 async function startCamera() {
   try {
     if (!navigator.mediaDevices?.getUserMedia) {
@@ -311,9 +413,7 @@ async function startCamera() {
     stopCamera();
 
     cameraStream = await navigator.mediaDevices.getUserMedia({
-      video: {
-        facingMode: { ideal: "environment" }
-      },
+      video: { facingMode: { ideal: "environment" } },
       audio: false
     });
 
@@ -322,14 +422,13 @@ async function startCamera() {
 
     await video.play();
 
-    status.textContent = "Camera started successfully.";
+    statusElement.textContent = "Camera ready.";
 
   } catch (error) {
-    alert("Unable to open camera: " + error.message);
+    alert("Camera error: " + error.message);
   }
 }
 
-// STOP CAMERA
 function stopCamera() {
   if (cameraStream) {
     cameraStream.getTracks().forEach(track => track.stop());
@@ -340,72 +439,83 @@ function stopCamera() {
   video.style.display = "none";
 }
 
-// CAPTURE IMAGE
 function capturePhoto() {
   if (!cameraStream || !video.videoWidth) {
-    alert("Please start the camera first.");
+    alert("Start the camera first.");
     return;
   }
 
   canvas.width = video.videoWidth;
   canvas.height = video.videoHeight;
 
-  const ctx = canvas.getContext("2d");
-  ctx.drawImage(video, 0, 0);
+  canvas.getContext("2d").drawImage(
+    video, 0, 0, canvas.width, canvas.height
+  );
 
-  const image = canvas.toDataURL("image/jpeg", 0.95);
-
-  addScan(image);
-
-  status.textContent = "Photo captured successfully.";
+  addPage(canvas.toDataURL("image/jpeg", 0.95));
 }
 
-// UPLOAD IMAGES
-function uploadImages(event) {
+// UPLOAD
+
+async function uploadImages(event) {
   const files = Array.from(event.target.files || []);
 
-  files.forEach(file => {
-    if (!file.type.startsWith("image/")) return;
+  if (!files.length) return;
 
-    const reader = new FileReader();
+  ensureDocument();
 
-    reader.onload = () => {
-      addScan(reader.result);
-    };
+  for (const file of files) {
+    if (!file.type.startsWith("image/")) continue;
 
-    reader.onerror = () => {
-      status.textContent = "Could not read " + file.name;
-    };
+    try {
+      const image = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
 
-    reader.readAsDataURL(file);
-  });
+      addPage(image, false);
+    } catch {
+      statusElement.textContent = "Could not read " + file.name;
+    }
+  }
 
   event.target.value = "";
+  renderAll();
+
+  statusElement.textContent =
+    files.length + " file(s) processed.";
 }
 
-// ADD SCAN
-function addScan(image) {
-  scans.push({
+// ADD PAGE
+
+function addPage(image, render = true) {
+  const doc = ensureDocument();
+
+  doc.pages.push({
     id: Date.now() + Math.random(),
-    image: image,
+    image,
     rotation: 0,
     grayscale: false,
     enhanced: false
   });
 
-  renderPages();
+  if (render) renderAll();
 }
 
-// GET PROCESSED IMAGE
+// IMAGE PROCESSING
+
 function getPageData(scan) {
   return new Promise((resolve, reject) => {
     const img = new Image();
 
     img.onload = () => {
-      const rotated = scan.rotation % 180 !== 0;
+      const rotation = scan.rotation % 360;
+      const swapped = rotation === 90 || rotation === 270;
 
-      const width = rotated ? img.height : img.width;
-      const height = rotated ? img.width : img.height;
+      const width = swapped ? img.height : img.width;
+      const height = swapped ? img.width : img.height;
 
       const output = document.createElement("canvas");
       output.width = width;
@@ -414,14 +524,12 @@ function getPageData(scan) {
       const ctx = output.getContext("2d");
 
       ctx.translate(width / 2, height / 2);
-      ctx.rotate(scan.rotation * Math.PI / 180);
-
-      if (scan.grayscale) {
-        ctx.filter = "grayscale(100%)";
-      }
+      ctx.rotate(rotation * Math.PI / 180);
 
       if (scan.enhanced) {
         ctx.filter = "grayscale(100%) contrast(125%) brightness(110%)";
+      } else if (scan.grayscale) {
+        ctx.filter = "grayscale(100%)";
       }
 
       ctx.drawImage(
@@ -438,114 +546,271 @@ function getPageData(scan) {
   });
 }
 
-// RENDER PAGE LIST
-async function renderPages() {
-  empty.style.display = scans.length ? "none" : "block";
-  pages.innerHTML = "";
+// PAGE OPERATIONS
 
-  for (let i = 0; i < scans.length; i++) {
-    const scan = scans[i];
+function findPage(id) {
+  for (const doc of documents) {
+    const page = doc.pages.find(p => p.id === id);
+    if (page) return { doc, page };
+  }
+
+  return null;
+}
+
+function rotatePage(id) {
+  const found = findPage(id);
+  if (!found) return;
+
+  found.page.rotation = (found.page.rotation + 90) % 360;
+  renderAll();
+}
+
+function toggleGrayscale(id) {
+  const found = findPage(id);
+  if (!found) return;
+
+  found.page.grayscale = !found.page.grayscale;
+
+  if (found.page.grayscale) found.page.enhanced = false;
+
+  renderAll();
+}
+
+function toggleEnhance(id) {
+  const found = findPage(id);
+  if (!found) return;
+
+  found.page.enhanced = !found.page.enhanced;
+
+  if (found.page.enhanced) found.page.grayscale = false;
+
+  renderAll();
+}
+
+function deletePage(id) {
+  const found = findPage(id);
+  if (!found) return;
+
+  found.doc.pages = found.doc.pages.filter(p => p.id !== id);
+  renderAll();
+}
+
+function movePage(id) {
+  const found = findPage(id);
+  if (!found) return;
+
+  const targets = documents.filter(d => d.id !== found.doc.id);
+
+  if (!targets.length) {
+    alert("Create another document first.");
+    return;
+  }
+
+  const names = targets.map((d, i) => `${i + 1}. ${d.name}`).join("\n");
+
+  const choice = prompt("Move page to which document?\n" + names);
+
+  const index = Number(choice) - 1;
+  const target = targets[index];
+
+  if (!target) return;
+
+  found.doc.pages = found.doc.pages.filter(p => p.id !== id);
+  target.pages.push(found.page);
+
+  renderAll();
+}
+
+// RENDER DOCUMENTS
+
+function renderDocuments() {
+  documentsElement.innerHTML = "";
+
+  if (!documents.length) {
+    documentsElement.innerHTML =
+      '<div class="empty">No documents created yet.</div>';
+    return;
+  }
+
+  documents.forEach(doc => {
+    const card = document.createElement("div");
+
+    card.className = "document-card" +
+      (doc.id === activeDocumentId ? " active" : "");
+
+    const title = document.createElement("h3");
+    title.textContent = doc.name;
+
+    const count = document.createElement("p");
+    count.textContent = doc.pages.length + " page(s)";
+
+    const selectButton = document.createElement("button");
+    selectButton.className = "primary";
+    selectButton.textContent = "Open";
+    selectButton.onclick = () => selectDocument(doc.id);
+
+    const deleteButton = document.createElement("button");
+    deleteButton.className = "danger";
+    deleteButton.textContent = "Delete";
+    deleteButton.onclick = () => deleteDocument(doc.id);
+
+    card.append(title, count, selectButton, deleteButton);
+    documentsElement.appendChild(card);
+  });
+}
+
+// RENDER ACTIVE PAGES
+
+async function renderPages() {
+  const doc = getActiveDocument();
+
+  pagesElement.innerHTML = "";
+
+  if (!doc) {
+    emptyElement.style.display = "block";
+    emptyElement.textContent = "Create a document to start scanning.";
+    document.getElementById("activeName").textContent = "";
+    return;
+  }
+
+  document.getElementById("activeName").textContent =
+    "Currently editing: " + doc.name;
+
+  emptyElement.style.display = doc.pages.length ? "none" : "block";
+
+  if (!doc.pages.length) {
+    emptyElement.textContent = "No pages in this document yet.";
+    return;
+  }
+
+  for (let i = 0; i < doc.pages.length; i++) {
+    const scan = doc.pages[i];
 
     const card = document.createElement("div");
     card.className = "page-card";
 
     const img = document.createElement("img");
-    img.alt = "Scanned page " + (i + 1);
+    img.alt = "Page " + (i + 1);
 
     try {
       img.src = await getPageData(scan);
     } catch {
-      img.alt = "Image could not be displayed";
+      img.alt = "Unable to display image";
     }
 
     const label = document.createElement("p");
     label.textContent = "Page " + (i + 1);
 
-    const rotateButton = document.createElement("button");
-    rotateButton.className = "secondary";
-    rotateButton.textContent = "↻ Rotate";
-    rotateButton.onclick = () => rotateScan(scan.id);
+    const rotate = document.createElement("button");
+    rotate.className = "secondary";
+    rotate.textContent = "↻ Rotate";
+    rotate.onclick = () => rotatePage(scan.id);
 
-    const grayButton = document.createElement("button");
-    grayButton.className = "secondary";
-    grayButton.textContent = "Grayscale";
-    grayButton.onclick = () => toggleGray(scan.id);
+    const gray = document.createElement("button");
+    gray.className = "secondary";
+    gray.textContent = "Grayscale";
+    gray.onclick = () => toggleGrayscale(scan.id);
 
-    const enhanceButton = document.createElement("button");
-    enhanceButton.className = "secondary";
-    enhanceButton.textContent = "Enhance";
-    enhanceButton.onclick = () => toggleEnhance(scan.id);
+    const enhance = document.createElement("button");
+    enhance.className = "secondary";
+    enhance.textContent = "Enhance";
+    enhance.onclick = () => toggleEnhance(scan.id);
 
-    const deleteButton = document.createElement("button");
-    deleteButton.className = "danger";
-    deleteButton.textContent = "Delete";
-    deleteButton.onclick = () => deleteScan(scan.id);
+    const move = document.createElement("button");
+    move.className = "purple";
+    move.textContent = "Move";
+    move.onclick = () => movePage(scan.id);
+
+    const remove = document.createElement("button");
+    remove.className = "danger";
+    remove.textContent = "Delete";
+    remove.onclick = () => deletePage(scan.id);
 
     card.append(
-      img,
-      label,
-      rotateButton,
-      grayButton,
-      enhanceButton,
-      deleteButton
+      img, label, rotate, gray, enhance, move, remove
     );
 
-    pages.appendChild(card);
+    pagesElement.appendChild(card);
   }
-
-  status.textContent = scans.length
-    ? scans.length + " page(s) ready for PDF conversion."
-    : "";
 }
 
-// ROTATE
-function rotateScan(id) {
-  const scan = scans.find(s => s.id === id);
-  if (!scan) return;
-
-  scan.rotation = (scan.rotation + 90) % 360;
+function renderAll() {
+  renderDocuments();
   renderPages();
 }
 
-// GRAYSCALE
-function toggleGray(id) {
-  const scan = scans.find(s => s.id === id);
-  if (!scan) return;
+// PDF CREATION
 
-  scan.grayscale = !scan.grayscale;
-
-  if (scan.grayscale) scan.enhanced = false;
-
-  renderPages();
+function getAllPages() {
+  return documents.flatMap(doc => doc.pages);
 }
 
-// ENHANCE
-function toggleEnhance(id) {
-  const scan = scans.find(s => s.id === id);
-  if (!scan) return;
-
-  scan.enhanced = !scan.enhanced;
-
-  if (scan.enhanced) scan.grayscale = false;
-
-  renderPages();
-}
-
-// DELETE
-function deleteScan(id) {
-  scans = scans.filter(s => s.id !== id);
-  renderPages();
-}
-
-// CONVERT ALL IMAGES TO REAL PDF
-async function exportPDF() {
-  if (!scans.length) {
-    alert("Please capture or upload at least one image.");
-    return;
-  }
-
+async function buildPDF(pageList, fileName) {
   if (!window.jspdf) {
-    alert("PDF library failed to load. Check your internet connection and reload.");
+    throw new Error("PDF library unavailable. Check your internet connection.");
+  }
+
+  if (!pageList.length) {
+    throw new Error("There are no pages to export.");
+  }
+
+  const pdf = new jsPDF({
+    orientation: "portrait",
+    unit: "mm",
+    format: "a4",
+    compress: true
+  });
+
+  for (let i = 0; i < pageList.length; i++) {
+    const imageData = await getPageData(pageList[i]);
+
+    const img = new Image();
+
+    await new Promise((resolve, reject) => {
+      img.onload = resolve;
+      img.onerror = reject;
+      img.src = imageData;
+    });
+
+    if (i > 0) pdf.addPage("a4", "portrait");
+
+    const pageWidth = 210;
+    const pageHeight = 297;
+    const margin = 8;
+
+    const ratio = Math.min(
+      (pageWidth - margin * 2) / img.width,
+      (pageHeight - margin * 2) / img.height
+    );
+
+    const width = img.width * ratio;
+    const height = img.height * ratio;
+
+    const x = (pageWidth - width) / 2;
+    const y = (pageHeight - height) / 2;
+
+    pdf.addImage(
+      imageData,
+      "JPEG",
+      x,
+      y,
+      width,
+      height,
+      undefined,
+      "FAST"
+    );
+  }
+
+  return pdf;
+}
+
+// EXPORT ALL DOCUMENTS
+
+async function exportPDF() {
+  const allPages = getAllPages();
+
+  if (!allPages.length) {
+    alert("Please scan or upload documents first.");
     return;
   }
 
@@ -553,151 +818,86 @@ async function exportPDF() {
 
   try {
     button.disabled = true;
-    button.textContent = "Creating PDF...";
 
-    const { jsPDF } = window.jspdf;
+    const pdf = await buildPDF(
+      allPages,
+      "SnapScan-Combined.pdf"
+    );
 
-    const pdf = new jsPDF({
-      orientation: "portrait",
-      unit: "mm",
-      format: "a4",
-      compress: true
-    });
+    pdf.save("SnapScan-Combined.pdf");
 
-    for (let i = 0; i < scans.length; i++) {
-      const imageData = await getPageData(scans[i]);
-
-      const img = new Image();
-
-      await new Promise((resolve, reject) => {
-        img.onload = resolve;
-        img.onerror = reject;
-        img.src = imageData;
-      });
-
-      if (i > 0) {
-        pdf.addPage("a4", "portrait");
-      }
-
-      const pageWidth = 210;
-      const pageHeight = 297;
-      const margin = 8;
-
-      const availableWidth = pageWidth - margin * 2;
-      const availableHeight = pageHeight - margin * 2;
-
-      const ratio = Math.min(
-        availableWidth / img.width,
-        availableHeight / img.height
-      );
-
-      const width = img.width * ratio;
-      const height = img.height * ratio;
-
-      const x = (pageWidth - width) / 2;
-      const y = (pageHeight - height) / 2;
-
-      pdf.addImage(
-        imageData,
-        "JPEG",
-        x,
-        y,
-        width,
-        height,
-        undefined,
-        "FAST"
-      );
-    }
-
-    pdf.save("SnapScan-Document.pdf");
-
-    status.textContent = "PDF created successfully!";
+    statusElement.textContent =
+      "Success! " + allPages.length + " pages combined into one PDF.";
 
   } catch (error) {
-    console.error(error);
-    alert("PDF conversion failed: " + error.message);
-
+    alert("PDF error: " + error.message);
   } finally {
     button.disabled = false;
-    button.textContent = "⬇ Convert Images to PDF";
   }
 }
+
+// EXPORT ONE DOCUMENT
+
+async function exportSinglePDF() {
+  const doc = getActiveDocument();
+
+  if (!doc || !doc.pages.length) {
+    alert("This document has no pages.");
+    return;
+  }
+
+  try {
+    const pdf = await buildPDF(doc.pages);
+
+    const safeName = doc.name
+      .replace(/[^a-z0-9_-]/gi, "-");
+
+    pdf.save(safeName + ".pdf");
+
+    statusElement.textContent =
+      doc.name + " exported successfully.";
+
+  } catch (error) {
+    alert("PDF error: " + error.message);
+  }
+}
+
+// PREVIEW ALL DOCUMENTS
+
+async function previewPDF() {
+  const allPages = getAllPages();
+
+  if (!allPages.length) {
+    alert("Please scan or upload documents first.");
+    return;
+  }
+
+  try {
+    const pdf = await buildPDF(allPages);
+    const blob = pdf.output("blob");
+
+    if (pdfPreviewUrl) {
+      URL.revokeObjectURL(pdfPreviewUrl);
+    }
+
+    pdfPreviewUrl = URL.createObjectURL(blob);
+
+    const preview = document.getElementById("preview");
+
+    preview.src = pdfPreviewUrl;
+    preview.style.display = "block";
+
+    statusElement.textContent = "PDF preview ready.";
+
+  } catch (error) {
+    alert("Preview error: " + error.message);
+  }
+}
+
+// INITIALIZE
+
+createDocument();
 </script>
 
-
-<section class="panel">
-  <h2>✨ Smart editing & text recognition</h2>
-  <p style="font-size:14px;color:#64748b;margin-bottom:12px">Crop pages, apply scanner-style filters, reorder your document and extract text with OCR.</p>
-  <div class="actions">
-    <button class="primary" onclick="runOCRAll()">🔎 Recognize text (OCR)</button>
-    <button class="secondary" onclick="downloadOCRText()">⬇ Download OCR text</button>
-  </div>
-  <textarea id="ocrOutput" placeholder="Recognized text from your scanned pages will appear here..." aria-label="Recognized text"></textarea>
-  <p style="font-size:12px;color:#64748b;margin-top:7px">OCR runs in your browser using Tesseract.js. The first use downloads the recognition engine and language data.</p>
-</section>
-<div class="editor-modal" id="cropModal" role="dialog" aria-modal="true" aria-label="Crop scanned page">
- <div class="editor-box">
-  <h2>Adjust page crop</h2>
-  <p style="font-size:13px;color:#64748b;margin-bottom:10px">Drag the crop handles to select the document area, then apply.</p>
-  <div class="crop-stage"><img id="cropImage" alt="Page being cropped"></div>
-  <div class="editor-actions">
-   <button class="primary" onclick="applyCrop()">Apply crop</button>
-   <button class="secondary" onclick="closeCrop()">Cancel</button>
-  </div>
- </div>
-</div>
-<script>
-/* Extra scanner features */
-let activeCropper=null, cropScanId=null, ocrTextCache="";
-const cropScript=document.createElement("script");
-cropScript.src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.js";
-document.head.appendChild(cropScript);
-const cropCss=document.createElement("link");cropCss.rel="stylesheet";cropCss.href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.css";document.head.appendChild(cropCss);
-let tessPromise=null;
-function loadTesseract(){
- if(!tessPromise)tessPromise=new Promise((resolve,reject)=>{if(window.Tesseract)return resolve(window.Tesseract);const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";s.onload=()=>resolve(window.Tesseract);s.onerror=()=>reject(new Error("Could not load OCR engine"));document.head.appendChild(s)});
- return tessPromise;
-}
-function openCrop(id){
- const scan=scans.find(s=>s.id===id);if(!scan)return;
- if(!window.Cropper){alert("Crop editor is still loading. Please try again in a moment.");return;}
- cropScanId=id;const modal=document.getElementById("cropModal"),image=document.getElementById("cropImage");
- modal.style.display="flex";image.src=scan.image;
- image.onload=()=>{if(activeCropper)activeCropper.destroy();activeCropper=new Cropper(image,{viewMode:1,autoCropArea:.9,background:false,responsive:true,checkOrientation:true,rotatable:true,zoomable:true})};
-}
-function closeCrop(){document.getElementById("cropModal").style.display="none";if(activeCropper){activeCropper.destroy();activeCropper=null}cropScanId=null}
-function applyCrop(){
- if(!activeCropper||!cropScanId)return;
- const scan=scans.find(s=>s.id===cropScanId);if(!scan)return;
- const c=activeCropper.getCroppedCanvas({maxWidth:3000,maxHeight:3000,imageSmoothingQuality:"high"});
- if(!c){alert("Could not crop this image.");return}
- scan.image=c.toDataURL("image/jpeg",.94);scan.rotation=0;closeCrop();renderPages();status.textContent="Crop applied.";
-}
-function moveScan(id,delta){const i=scans.findIndex(s=>s.id===id),j=i+delta;if(i<0||j<0||j>=scans.length)return;[scans[i],scans[j]]=[scans[j],scans[i]];renderPages()}
-function renameScan(id){const s=scans.find(x=>x.id===id);if(!s)return;const name=prompt("Name this page:",s.name||("Page "+(scans.indexOf(s)+1)));if(name!==null){s.name=name.trim().slice(0,80);renderPages()}}
-function applyFilter(id,filter){const s=scans.find(x=>x.id===id);if(!s)return;s.filter=filter;renderPages()}
-const oldGetPageData=getPageData;
-getPageData=function(scan){
- return new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>{const rotated=scan.rotation%180!==0,w=rotated?img.height:img.width,h=rotated?img.width:img.height,c=document.createElement("canvas");c.width=w;c.height=h;const ctx=c.getContext("2d");ctx.translate(w/2,h/2);ctx.rotate(scan.rotation*Math.PI/180);const filters={original:"none",color:"saturate(1.35) contrast(1.08)",gray:"grayscale(100%)",bw:"grayscale(100%) contrast(1.8) brightness(1.08)",bright:"brightness(1.18) contrast(1.12)"};ctx.filter=filters[scan.filter||"original"]||"none";if(scan.grayscale)ctx.filter="grayscale(100%)";if(scan.enhanced)ctx.filter="grayscale(100%) contrast(125%) brightness(110%)";ctx.drawImage(img,-img.width/2,-img.height/2);resolve(c.toDataURL("image/jpeg",.95))};img.onerror=reject;img.src=scan.image});
-};
-const previousRenderPages=renderPages;
-renderPages=async function(){
- await previousRenderPages();
- scans.forEach((scan,i)=>{const card=pages.children[i];if(!card)return;const label=card.querySelector("p");if(label)label.textContent=(scan.name||("Page "+(i+1)))+" · "+(i+1);
- const tools=document.createElement("div");tools.className="page-tools";
- const add=(txt,fn)=>{const b=document.createElement("button");b.className="secondary";b.textContent=txt;b.onclick=fn;tools.appendChild(b)};
- add("✂ Crop",()=>openCrop(scan.id));add("↑",()=>moveScan(scan.id,-1));add("↓",()=>moveScan(scan.id,1));add("Rename",()=>renameScan(scan.id));
- const filters=document.createElement("div");filters.className="filter-row";
- [["Color","color"],["Gray","gray"],["B&W","bw"],["Bright","bright"],["Original","original"]].forEach(([name,key])=>{const b=document.createElement("button");b.className="filter-chip"+((scan.filter||"original")===key?" active":"");b.textContent=name;b.onclick=()=>applyFilter(scan.id,key);filters.appendChild(b)});
- card.append(tools,filters);
- });
-};
-async function runOCRAll(){
- if(!scans.length){alert("Add at least one page first.");return}
- const out=document.getElementById("ocrOutput");out.value="Loading OCR engine...";
- try{const T=await loadTesseract();let results=[];for(let i=0;i<scans.length;i++){out.value="Recognizing page "+(i+1)+" of "+scans.length+"...";const data=await getPageData(scans[i]);const result=await T.recognize(data,"eng");results.push((scans[i].name||"Page "+(i+1))+"\n"+result.data.text.trim())}ocrTextCache=results.join("\n\n--------------------\n\n");out.value=ocrTextCache;status.textContent="Text recognition completed."}
- catch(e){out.value="OCR failed: "+e.message;status.textContent="OCR could not be completed."}
-}
-function downloadOCRText(){const text=document.getElementById("ocrOutput").value;if(!text.trim()){alert("Run OCR first.");return}const blob=new Blob([text],{type:"text/plain;charset=utf-8"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="SnapScan-OCR.txt";a.click();URL.revokeObjectURL(url)}
-</script></body>
+</body>
 </html>
