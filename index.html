@@ -289,8 +289,14 @@ footer {
     <h2>📕 PDF Export</h2>
 
     <p class="small-note" style="margin-bottom:12px">
-      Combine every page from every document into one PDF file.
+      Combine every page from every document into one PDF file. Choose how pairs of images are arranged on each A4 page.
     </p>
+
+    <label for="pdfLayout" class="small-note">Images per page layout</label>
+    <select id="pdfLayout" style="display:block;width:100%;padding:11px;margin:8px 0 14px;border:1px solid #cbd5e1;border-radius:7px;background:white;color:#172033">
+      <option value="side">Side by side (left and right)</option>
+      <option value="stack">Top and bottom</option>
+    </select>
 
     <button
       id="pdfButton"
@@ -745,7 +751,7 @@ function getAllPages() {
   return documents.flatMap(doc => doc.pages);
 }
 
-async function buildPDF(pageList, fileName) {
+async function buildPDF(pageList, fileName, layout = document.getElementById("pdfLayout")?.value || "side") {
   if (!window.jspdf) {
     throw new Error("PDF library unavailable. Check your internet connection.");
   }
@@ -761,44 +767,64 @@ async function buildPDF(pageList, fileName) {
     compress: true
   });
 
-  for (let i = 0; i < pageList.length; i++) {
-    const imageData = await getPageData(pageList[i]);
+  const pageWidth = 210;
+  const pageHeight = 297;
+  const margin = 8;
+  const gap = 5;
+  const pairSize = 2;
 
-    const img = new Image();
-
-    await new Promise((resolve, reject) => {
-      img.onload = resolve;
-      img.onerror = reject;
-      img.src = imageData;
-    });
-
+  for (let i = 0; i < pageList.length; i += pairSize) {
     if (i > 0) pdf.addPage("a4", "portrait");
 
-    const pageWidth = 210;
-    const pageHeight = 297;
-    const margin = 8;
+    const firstIndex = i;
+    const secondIndex = i + 1;
+    const slots = layout === "stack"
+      ? [
+          { x: margin, y: margin, width: pageWidth - margin * 2, height: (pageHeight - margin * 2 - gap) / 2 },
+          { x: margin, y: margin + (pageHeight - margin * 2 - gap) / 2 + gap, width: pageWidth - margin * 2, height: (pageHeight - margin * 2 - gap) / 2 }
+        ]
+      : [
+          { x: margin, y: margin, width: (pageWidth - margin * 2 - gap) / 2, height: pageHeight - margin * 2 },
+          { x: margin + (pageWidth - margin * 2 - gap) / 2 + gap, y: margin, width: (pageWidth - margin * 2 - gap) / 2, height: pageHeight - margin * 2 }
+        ];
 
-    const ratio = Math.min(
-      (pageWidth - margin * 2) / img.width,
-      (pageHeight - margin * 2) / img.height
-    );
+    const count = Math.min(pairSize, pageList.length - i);
 
-    const width = img.width * ratio;
-    const height = img.height * ratio;
+    for (let slotIndex = 0; slotIndex < count; slotIndex++) {
+      const imageData = await getPageData(pageList[i + slotIndex]);
+      const img = new Image();
 
-    const x = (pageWidth - width) / 2;
-    const y = (pageHeight - height) / 2;
+      await new Promise((resolve, reject) => {
+        img.onload = resolve;
+        img.onerror = reject;
+        img.src = imageData;
+      });
 
-    pdf.addImage(
-      imageData,
-      "JPEG",
-      x,
-      y,
-      width,
-      height,
-      undefined,
-      "FAST"
-    );
+      const slot = count === 1
+        ? { x: margin, y: margin, width: pageWidth - margin * 2, height: pageHeight - margin * 2 }
+        : slots[slotIndex];
+
+      const ratio = Math.min(
+        slot.width / img.width,
+        slot.height / img.height
+      );
+
+      const width = img.width * ratio;
+      const height = img.height * ratio;
+      const x = slot.x + (slot.width - width) / 2;
+      const y = slot.y + (slot.height - height) / 2;
+
+      pdf.addImage(
+        imageData,
+        "JPEG",
+        x,
+        y,
+        width,
+        height,
+        undefined,
+        "FAST"
+      );
+    }
   }
 
   return pdf;
