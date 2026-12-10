@@ -210,11 +210,21 @@ footer {
   button, .upload-label { padding: 10px; }
 }
 </style>
+<!-- Bilingual interface -->
+<style>
+.language-switch { position:absolute; top:14px; right:16px; background:#fff; color:#172554; border:1px solid #cbd5e1; }
+header { position:relative; }
+body[dir="rtl"] { direction:rtl; }
+body[dir="rtl"] .actions { flex-direction:row-reverse; }
+body[dir="rtl"] .language-switch { right:auto; left:16px; }
+body[dir="rtl"] .document-card, body[dir="rtl"] .page-card { text-align:right; }
+</style>
+
 </head>
 
 <body>
 
-<header>
+<header>\n  <button type="button" class="language-switch" id="languageToggle" aria-label="Switch language">العربية</button>
   <h1>📄 SnapScan</h1>
   <p>Multi-Document Scanner & PDF Maker</p>
 </header>
@@ -925,5 +935,92 @@ async function previewPDF() {
 createDocument();
 </script>
 
-</body>
+
+<script>
+(() => {
+  const translations = {
+    "Multi-Document Scanner & PDF Maker":"ماسح مستندات متعدد ومنشئ PDF",
+    "📷 Camera Scanner":"📷 ماسح الكاميرا",
+    "Start Camera":"تشغيل الكاميرا","Capture Page":"التقاط صفحة","Stop Camera":"إيقاف الكاميرا",
+    "📁 Upload Images":"📁 تحميل الصور","+ Upload Images":"+ تحميل الصور",
+    "Upload photos or scanned pages from your phone or computer.":"حمّل الصور أو الصفحات الممسوحة ضوئياً من هاتفك أو جهاز الكمبيوتر.",
+    "📚 My Documents":"📚 مستنداتي","+ New Document":"+ مستند جديد","Rename Document":"إعادة تسمية المستند",
+    "🖼️ Document Pages":"🖼️ صفحات المستند","No pages in this document yet.":"لا توجد صفحات في هذا المستند حتى الآن.",
+    "📕 PDF Export":"📕 تصدير PDF",
+    "Combine every page from every document into one PDF file. Choose how pairs of images are arranged on each A4 page.":"اجمع جميع صفحات المستندات في ملف PDF واحد. اختر طريقة ترتيب كل صورتين في صفحة A4.",
+    "Images per page layout":"تخطيط الصور في الصفحة","Side by side (left and right)":"جنباً إلى جنب (يمين ويسار)","Top and bottom":"أعلى وأسفل",
+    "⬇ Convert All Documents to One PDF":"⬇ تحويل جميع المستندات إلى PDF واحد",
+    "Preview Combined PDF":"معاينة ملف PDF الموحّد","Export Current Document Only":"تصدير المستند الحالي فقط",
+    "SnapScan Document Scanner":"ماسح المستندات SnapScan",
+    "No documents created yet.":"لم يتم إنشاء أي مستند بعد.","Open":"فتح","Delete":"حذف",
+    "Create a document to start scanning.":"أنشئ مستنداً لبدء المسح الضوئي.",
+    "Camera ready.":"الكاميرا جاهزة.","Start the camera first.":"شغّل الكاميرا أولاً.",
+    "New document created.":"تم إنشاء مستند جديد.","Enter document name:":"أدخل اسم المستند:",
+    "Create another document first.":"أنشئ مستنداً آخر أولاً.",
+    "Move page to which document?":"انقل الصفحة إلى أي مستند؟",
+    "Rotate":"تدوير","Grayscale":"تدرج رمادي","Enhance":"تحسين","Move":"نقل",
+    "Unable to display image":"تعذّر عرض الصورة",
+    "Please scan or upload documents first.":"يرجى مسح المستندات ضوئياً أو تحميلها أولاً.",
+    "This document has no pages.":"لا يحتوي هذا المستند على صفحات.",
+    "PDF preview ready.":"معاينة PDF جاهزة.",
+    "Success!":"تم بنجاح!","pages combined into one PDF.":"صفحة تم جمعها في ملف PDF واحد.",
+    " exported successfully.":" تم التصدير بنجاح.",
+    "Delete ":"حذف "," and all its pages?":" وجميع صفحاته؟",
+    "Camera requires HTTPS or localhost.":"تتطلب الكاميرا اتصال HTTPS أو localhost.",
+    "PDF library unavailable. Check your internet connection.":"مكتبة PDF غير متاحة. تحقق من اتصال الإنترنت.",
+    "There are no pages to export.":"لا توجد صفحات للتصدير."
+  };
+  let language = localStorage.getItem("snapscan-language") || "en";
+  const originals = new WeakMap();
+  const translateText = node => {
+    if (!originals.has(node)) originals.set(node, node.nodeValue);
+    const original = originals.get(node);
+    if (language === "en") { node.nodeValue = original; return; }
+    let value = translations[original];
+    if (!value) {
+      value = original
+        .replace(/^Document (\\d+)$/, "المستند $1")
+        .replace(/^Currently editing: (.+)$/, "قيد التحرير الآن: $1")
+        .replace(/^(\\d+) page\\(s\\)$/, "$1 صفحة")
+        .replace(/^Page (\\d+)$/, "الصفحة $1")
+        .replace(/^(\\d+) file\\(s\\) processed\\.$/, "تمت معالجة $1 ملف")
+        .replace(/^Could not read (.+)$/, "تعذرت قراءة $1")
+        .replace(/^PDF error: (.+)$/, "خطأ في PDF: $1")
+        .replace(/^Preview error: (.+)$/, "خطأ في المعاينة: $1")
+        .replace(/^Camera error: (.+)$/, "خطأ في الكاميرا: $1")
+        .replace(/^Delete (.+) and all its pages\\?$/, "هل تريد حذف $1 وجميع صفحاته؟")
+        .replace(/^Success! (\\d+) pages combined into one PDF\\.$/, "تم بنجاح! تم جمع $1 صفحة في ملف PDF واحد.");
+    }
+    node.nodeValue = value;
+  };
+  const scan = root => {
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    let node;
+    while ((node = walker.nextNode())) if (node.nodeValue.trim()) translateText(node);
+  };
+  const apply = () => {
+    document.documentElement.lang = language === "ar" ? "ar" : "en";
+    document.documentElement.dir = language === "ar" ? "rtl" : "ltr";
+    document.body.dir = document.documentElement.dir;
+    document.getElementById("languageToggle").textContent = language === "ar" ? "English" : "العربية";
+    scan(document.body);
+  };
+  document.getElementById("languageToggle").addEventListener("click", () => {
+    language = language === "en" ? "ar" : "en";
+    localStorage.setItem("snapscan-language", language);
+    apply();
+  });
+  new MutationObserver(records => {
+    for (const record of records) {
+      if (record.type === "childList") record.addedNodes.forEach(n => {
+        if (n.nodeType === Node.TEXT_NODE && n.nodeValue.trim()) translateText(n);
+        else if (n.nodeType === Node.ELEMENT_NODE) scan(n);
+      });
+      else if (record.type === "characterData") translateText(record.target);
+    }
+  }).observe(document.body, {childList:true, subtree:true, characterData:true});
+  apply();
+})();
+</script>
+\n</body>
 </html>
