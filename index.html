@@ -976,7 +976,10 @@ createDocument();
     if (!originals.has(node)) originals.set(node, node.nodeValue);
     const original = originals.get(node);
     if (language === "en") { node.nodeValue = original; return; }
-    let value = translations[original];
+    const trimmed = original.trim();
+    const leading = original.match(/^\\s*/)?.[0] || "";
+    const trailing = original.match(/\\s*$/)?.[0] || "";
+    let value = translations[trimmed];
     if (!value) {
       value = original
         .replace(/^Document (\\d+)$/, "المستند $1")
@@ -991,7 +994,7 @@ createDocument();
         .replace(/^Delete (.+) and all its pages\\?$/, "هل تريد حذف $1 وجميع صفحاته؟")
         .replace(/^Success! (\\d+) pages combined into one PDF\\.$/, "تم بنجاح! تم جمع $1 صفحة في ملف PDF واحد.");
     }
-    node.nodeValue = value;
+    node.nodeValue = leading + value + trailing;
   };
   const scan = root => {
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
