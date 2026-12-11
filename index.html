@@ -255,6 +255,26 @@ body[dir="rtl"] .document-card, body[dir="rtl"] .page-card { text-align:right; }
   <span id="accountLabel"></span>
   <button class="secondary" id="logoutButton" type="button">Log out</button>
 </div>
+
+<main id="landingView" class="landing">
+  <section class="hero">
+    <h2>Scan, organize, and save your documents.</h2>
+    <p>Turn paper pages into clear digital scans and combine them into PDFs. Simple, fast, and ready on your phone or computer.</p>
+    <button class="success" id="landingSignup" type="button">Create your free account</button>
+    <button class="secondary" id="landingLogin" type="button">Log in</button>
+  </section>
+  <section class="feature-grid">
+    <article class="feature"><h3>📷 Scan anywhere</h3><p>Capture pages with your camera or upload images from your device.</p></article>
+    <article class="feature"><h3>📚 Stay organized</h3><p>Group pages into documents, rename them, and move pages between documents.</p></article>
+    <article class="feature"><h3>📕 Export to PDF</h3><p>Combine pages into one PDF and choose a side-by-side or top-and-bottom layout.</p></article>
+  </section>
+  <section class="panel" style="text-align:center">
+    <h2>Ready to get started?</h2>
+    <p class="small-note">Create an account or log in to open your scanner.</p>
+    <button class="primary" id="landingStart" type="button">Get started</button>
+  </section>
+</main>
+
 <main id="authView" class="auth-wrap">
   <section class="auth-card">
     <h2 id="authHeading">Create your account</h2>
@@ -268,7 +288,8 @@ body[dir="rtl"] .document-card, body[dir="rtl"] .page-card { text-align:right; }
     <button class="secondary" id="authModeToggle" type="button">Already have an account? Log in</button>
     </section>
 </main>
-\n<div class="container" id="appView">
+
+<div class="container" id="appView">
 
   <section class="panel">
     <h2>📷 Camera Scanner</h2>
@@ -1094,6 +1115,7 @@ createDocument();
   let authMode = "signup";
   const $ = id => document.getElementById(id);
   const show = view => {
+    $("landingView").style.display = view === "landing" ? "block" : "none";
     $("authView").style.display = view === "auth" ? "block" : "none";
     $("appView").style.display = view === "app" ? "block" : "none";
     $("authTop").style.display = view === "app" ? "flex" : "none";
@@ -1108,7 +1130,10 @@ createDocument();
     $("authPassword").autocomplete = mode === "signup" ? "new-password" : "current-password";
     $("authMessage").textContent = "";
   };
+  const openAuth = mode => { setMode(mode); show("auth"); };
   $("authModeToggle").onclick = () => setMode(authMode === "signup" ? "login" : "signup");
+  $("landingSignup").onclick = $("landingStart").onclick = () => openAuth("signup");
+  $("landingLogin").onclick = () => openAuth("login");
   $("authForm").addEventListener("submit", async event => {
     event.preventDefault();
     const email = $("authEmail").value.trim();
@@ -1139,19 +1164,22 @@ createDocument();
   $("logoutButton").onclick = async () => {
     const {error} = await client.auth.signOut();
     if (error) $("accountLabel").textContent = error.message;
-    else { setMode("login"); show("auth"); }
+    else show("landing");
   };
   setMode("login");
+  $("landingSignup").onclick = $("landingStart").onclick = () => openAuth("signup");
+  $("landingLogin").onclick = () => openAuth("login");
   client.auth.onAuthStateChange((_event,session) => {
     if (session?.user) enterApp(session.user);
     else show("landing");
   });
   client.auth.getSession().then(({data,error}) => {
-    if (error) { $("authMessage").textContent = error.message; setMode("login"); show("auth"); }
+    if (error) { $("authMessage").textContent = error.message; setMode("login"); show("landing"); }
     else if (data.session?.user) enterApp(data.session.user);
-    else { setMode("login"); show("auth"); }
+    else show("landing");
   });
 })();
 </script>
-\n</body>
+
+</body>
 </html>
