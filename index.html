@@ -975,26 +975,27 @@ createDocument();
   const translateText = node => {
     if (!originals.has(node)) originals.set(node, node.nodeValue);
     const original = originals.get(node);
-    if (language === "en") { node.nodeValue = original; return; }
+    if (language === "en") { if (node.nodeValue !== original) node.nodeValue = original; return; }
     const trimmed = original.trim();
-    const leading = original.match(/^\\s*/)?.[0] || "";
-    const trailing = original.match(/\\s*$/)?.[0] || "";
+    const leading = original.match(/^\s*/)?.[0] || "";
+    const trailing = original.match(/\s*$/)?.[0] || "";
     let value = translations[trimmed];
     if (!value) {
       value = original
-        .replace(/^Document (\\d+)$/, "المستند $1")
+        .replace(/^Document (\d+)$/, "المستند $1")
         .replace(/^Currently editing: (.+)$/, "قيد التحرير الآن: $1")
-        .replace(/^(\\d+) page\\(s\\)$/, "$1 صفحة")
-        .replace(/^Page (\\d+)$/, "الصفحة $1")
-        .replace(/^(\\d+) file\\(s\\) processed\\.$/, "تمت معالجة $1 ملف")
+        .replace(/^(\d+) page\(s\)$/, "$1 صفحة")
+        .replace(/^Page (\d+)$/, "الصفحة $1")
+        .replace(/^(\d+) file\(s\) processed\.$/, "تمت معالجة $1 ملف")
         .replace(/^Could not read (.+)$/, "تعذرت قراءة $1")
         .replace(/^PDF error: (.+)$/, "خطأ في PDF: $1")
         .replace(/^Preview error: (.+)$/, "خطأ في المعاينة: $1")
         .replace(/^Camera error: (.+)$/, "خطأ في الكاميرا: $1")
-        .replace(/^Delete (.+) and all its pages\\?$/, "هل تريد حذف $1 وجميع صفحاته؟")
-        .replace(/^Success! (\\d+) pages combined into one PDF\\.$/, "تم بنجاح! تم جمع $1 صفحة في ملف PDF واحد.");
+        .replace(/^Delete (.+) and all its pages\?$/, "هل تريد حذف $1 وجميع صفحاته؟")
+        .replace(/^Success! (\d+) pages combined into one PDF\.$/, "تم بنجاح! تم جمع $1 صفحة في ملف PDF واحد.");
     }
-    node.nodeValue = leading + value + trailing;
+    const translated = leading + value + trailing;
+    if (node.nodeValue !== translated) node.nodeValue = translated;
   };
   const scan = root => {
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
