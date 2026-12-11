@@ -1081,6 +1081,11 @@ createDocument();
     document.body.dir = document.documentElement.dir;
     document.getElementById("languageToggle").textContent = language === "ar" ? "English" : "العربية";
     scan(document.body);
+    document.querySelectorAll("[placeholder]").forEach(el => {
+      if (!el.dataset.originalPlaceholder) el.dataset.originalPlaceholder = el.getAttribute("placeholder");
+      const original = el.dataset.originalPlaceholder;
+      el.setAttribute("placeholder", language === "ar" ? (translations[original] || original) : original);
+    });
   };
   document.getElementById("languageToggle").addEventListener("click", () => {
     language = language === "en" ? "ar" : "en";
